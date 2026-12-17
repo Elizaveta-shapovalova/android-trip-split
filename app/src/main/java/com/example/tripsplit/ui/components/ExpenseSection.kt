@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.tripsplit.model.Expense
+import com.example.tripsplit.model.Currency
 import com.example.tripsplit.model.Participant
 
 @Composable
@@ -23,6 +24,7 @@ fun ExpenseSection(
     participants: List<Participant>,
     expenses: List<Expense>,
     participantNames: Map<Long, String>,
+    currency: Currency,
     onAddExpense: (String, Long, Long, List<Long>) -> Unit,
     onDeleteExpense: (Expense) -> Unit
 ) {
@@ -50,6 +52,7 @@ fun ExpenseSection(
             expenses.asReversed().forEach { expense ->
                 ExpenseCard(
                     expense = expense,
+                    currency = currency,
                     payerName = participantNames[expense.paidById]
                         ?: "Неизвестный участник",
                     splitNames = expense.splitParticipantIds.mapNotNull { participantNames[it] },
@@ -62,6 +65,7 @@ fun ExpenseSection(
     if (showExpenseDialog) {
         ExpenseDialog(
             participants = participants,
+            currency = currency,
             onDismiss = { showExpenseDialog = false },
             onSave = { title, amountCents, payerId, splitIds ->
                 onAddExpense(title, amountCents, payerId, splitIds)

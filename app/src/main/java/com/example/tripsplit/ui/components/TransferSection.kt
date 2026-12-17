@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.tripsplit.domain.formatMoney
 import com.example.tripsplit.model.Transfer
+import com.example.tripsplit.model.Currency
 import com.example.tripsplit.ui.theme.Green
 import com.example.tripsplit.ui.theme.Ink
 import com.example.tripsplit.ui.theme.MutedInk
@@ -30,7 +31,8 @@ import com.example.tripsplit.ui.theme.SoftBorder
 fun TransferSection(
     transfers: List<Transfer>,
     participantNames: Map<Long, String>,
-    hasExpenses: Boolean
+    hasExpenses: Boolean,
+    currency: Currency
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeading(title = "Кто кому должен", detail = "Итог")
@@ -72,7 +74,7 @@ fun TransferSection(
                                 )
                             }
                             Text(
-                                formatMoney(transfer.amountCents),
+                                formatMoney(transfer.amountCents, currency),
                                 color = Green,
                                 fontWeight = FontWeight.Bold
                             )

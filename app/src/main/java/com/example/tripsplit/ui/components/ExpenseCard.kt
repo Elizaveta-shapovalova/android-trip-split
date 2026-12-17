@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tripsplit.domain.formatMoney
 import com.example.tripsplit.model.Expense
+import com.example.tripsplit.model.Currency
 import com.example.tripsplit.ui.theme.Green
 import com.example.tripsplit.ui.theme.Ink
 import com.example.tripsplit.ui.theme.MutedInk
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 @Composable
 fun ExpenseCard(
     expense: Expense,
+    currency: Currency,
     payerName: String,
     splitNames: List<String>,
     onDelete: () -> Unit
@@ -68,7 +70,7 @@ fun ExpenseCard(
             }
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
-                Text(formatMoney(expense.amountCents), color = Ink, fontWeight = FontWeight.Bold)
+                Text(formatMoney(expense.amountCents, currency), color = Ink, fontWeight = FontWeight.Bold)
                 TextButton(
                     onClick = onDelete,
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)

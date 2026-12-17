@@ -1,7 +1,6 @@
 package com.example.tripsplit.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,12 +31,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.verticalScroll
 import com.example.tripsplit.domain.calculateTransfers
+import com.example.tripsplit.domain.convertExpenses
 import com.example.tripsplit.domain.formatMoney
+import com.example.tripsplit.model.Currency
 import com.example.tripsplit.model.Expense
 import com.example.tripsplit.model.Participant
+import com.example.tripsplit.ui.components.CurrencyChangeDialog
+import com.example.tripsplit.ui.components.CurrencySelector
 import com.example.tripsplit.ui.components.ExpenseSection
 import com.example.tripsplit.ui.components.ParticipantSection
 import com.example.tripsplit.ui.components.TransferSection
@@ -46,7 +47,6 @@ import com.example.tripsplit.ui.theme.Canvas
 import com.example.tripsplit.ui.theme.Green
 import com.example.tripsplit.ui.theme.Ink
 import com.example.tripsplit.ui.theme.MutedInk
-import com.example.tripsplit.ui.theme.PaleGreen
 import kotlinx.coroutines.launch
 
 @Composable
@@ -54,6 +54,9 @@ fun TripSplitScreen() {
     val participants = remember { mutableStateListOf<Participant>() }
     val expenses = remember { mutableStateListOf<Expense>() }
     var nextId by remember { mutableStateOf(1L) }
+    var currency by remember { mutableStateOf(Currency.RUB) }
+    var pendingCurrency by remember { mutableStateOf<Currency?>(null) }
+    var exchangeRateInput by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val transfers = remember(participants.toList(), expenses.toList()) {
@@ -93,24 +96,19 @@ fun TripSplitScreen() {
                         color = MutedInk
                     )
                 }
-                Surface(
-                    shape = CircleShape,
-                    color = PaleGreen,
-                    modifier = Modifier.padding(start = 12.dp).size(48.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "↗",
-                            color = Green,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 13.dp)
-                        )
+                CurrencySelector(currency = currency) { selectedCurrency ->
+                    if (selectedCurrency != currency) {
+                        if (expenses.isEmpty()) {
+                            currency = selectedCurrency
+                        } else {
+                            pendingCurrency = selectedCurrency
+                            exchangeRateInput = ""
+                        }
                     }
                 }
             }
 
-            TotalSpentCard(totalSpent = totalSpent, expenseCount = expenses.size)
+            TotalSpentCard(totalSpent = totalSpent, expenseCount = expenses.size, currency = currency)
 
             ParticipantSection(
                 participants = participants,
@@ -144,6 +142,7 @@ fun TripSplitScreen() {
                 participants = participants,
                 expenses = expenses,
                 participantNames = participantNames,
+                currency = currency,
                 onAddExpense = { title, amountCents, payerId, splitIds ->
                     expenses.add(
                         Expense(
@@ -161,15 +160,39 @@ fun TripSplitScreen() {
             TransferSection(
                 transfers = transfers,
                 participantNames = participantNames,
-                hasExpenses = expenses.isNotEmpty()
+                hasExpenses = expenses.isNotEmpty(),
+                currency = currency
             )
             Spacer(Modifier.height(2.dp))
         }
     }
+
+    pendingCurrency?.let { newCurrency ->
+        CurrencyChangeDialog(
+            currentCurrency = currency,
+            newCurrency = newCurrency,
+            exchangeRateInput = exchangeRateInput,
+            onExchangeRateChange = { exchangeRateInput = it },
+            onDismiss = { pendingCurrency = null },
+            onChangeSymbolOnly = {
+                currency = newCurrency
+                pendingCurrency = null
+            },
+            onConvertAmounts = { exchangeRate ->
+                val convertedExpenses = convertExpenses(expenses.toList(), exchangeRate)
+                    ?: return@CurrencyChangeDialog false
+                expenses.clear()
+                expenses.addAll(convertedExpenses)
+                currency = newCurrency
+                pendingCurrency = null
+                true
+            }
+        )
+    }
 }
 
 @Composable
-private fun TotalSpentCard(totalSpent: Long, expenseCount: Int) {
+private fun TotalSpentCard(totalSpent: Long, expenseCount: Int, currency: Currency) {
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Green),
@@ -186,7 +209,7 @@ private fun TotalSpentCard(totalSpent: Long, expenseCount: Int) {
                 Text("Всего потрачено", color = Color.White.copy(alpha = 0.78f))
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    formatMoney(totalSpent),
+                    formatMoney(totalSpent, currency),
                     color = Color.White,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold

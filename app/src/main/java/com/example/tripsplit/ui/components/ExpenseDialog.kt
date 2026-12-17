@@ -37,12 +37,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.tripsplit.domain.parseAmountCents
 import com.example.tripsplit.model.Participant
+import com.example.tripsplit.model.Currency
 import com.example.tripsplit.ui.theme.Ink
 import com.example.tripsplit.ui.theme.MutedInk
 
 @Composable
 fun ExpenseDialog(
     participants: List<Participant>,
+    currency: Currency,
     onDismiss: () -> Unit,
     onSave: (String, Long, Long, List<Long>) -> Unit
 ) {
@@ -84,7 +86,7 @@ fun ExpenseDialog(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Сумма") },
                     placeholder = { Text("0.00") },
-                    suffix = { Text("₽") },
+                    suffix = { Text(currency.symbol) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     shape = RoundedCornerShape(14.dp)

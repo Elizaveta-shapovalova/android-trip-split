@@ -3,6 +3,9 @@ package com.example.tripsplit.domain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import com.example.tripsplit.model.Currency
+import com.example.tripsplit.model.Expense
+import java.math.BigDecimal
 import kotlin.random.Random
 
 class MoneyTest {
@@ -35,5 +38,46 @@ class MoneyTest {
             assertEquals(rubles * 100L, parseAmountCents(rubles.toString()))
             assertEquals("$rubles.00 ₽", formatMoney(rubles * 100L))
         }
+    }
+
+    @Test
+    fun formatsAmountsUsingSelectedCurrency() {
+        assertEquals("12.34 ₽", formatMoney(1234L, Currency.RUB))
+        assertEquals("12.34 €", formatMoney(1234L, Currency.EUR))
+        assertEquals("12.34 $", formatMoney(1234L, Currency.USD))
+        assertEquals("12.34 ¥", formatMoney(1234L, Currency.CNY))
+    }
+
+    @Test
+    fun parsesOnlyPositiveExchangeRates() {
+        assertEquals(BigDecimal("0.92"), parseExchangeRate("0,92"))
+        assertNull(parseExchangeRate("0"))
+        assertNull(parseExchangeRate("-1"))
+        assertNull(parseExchangeRate("invalid"))
+    }
+
+    @Test
+    fun convertsExpenseAmountsAndRoundsToMinorUnits() {
+        val expenses = listOf(
+            Expense(1L, "Lunch", 1000L, 1L, listOf(1L, 2L)),
+            Expense(2L, "Coffee", 105L, 2L, listOf(1L, 2L))
+        )
+
+        assertEquals(
+            listOf(
+                expenses[0].copy(amountCents = 920L),
+                expenses[1].copy(amountCents = 97L)
+            ),
+            convertExpenses(expenses, BigDecimal("0.92"))
+        )
+        assertEquals(1000L, expenses[0].amountCents)
+    }
+
+    @Test
+    fun rejectsInvalidRatesAndAmountsThatOverflow() {
+        val expense = Expense(1L, "Large", Long.MAX_VALUE, 1L, listOf(1L))
+
+        assertNull(convertExpenses(listOf(expense), BigDecimal.ZERO))
+        assertNull(convertExpenses(listOf(expense), BigDecimal("2")))
     }
 }
