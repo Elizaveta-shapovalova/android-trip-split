@@ -4,7 +4,9 @@ import com.example.tripsplit.model.Expense
 import com.example.tripsplit.model.Participant
 import com.example.tripsplit.model.Transfer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class TransferCalculatorTest {
     @Test
@@ -33,5 +35,82 @@ class TransferCalculatorTest {
             emptyList<Transfer>(),
             calculateTransfers(listOf(Participant(1L, "A")), emptyList())
         )
+    }
+
+    @Test
+    fun settlesDeterministicRandomTripsWithWholeRubleExpenses() {
+        val random = Random(20261217)
+
+        repeat(12) { scenario ->
+            val participants = (1..random.nextInt(from = 2, until = 6)).map { id ->
+                Participant(id.toLong(), "Участник $id")
+            }
+            val expenses = (1..random.nextInt(from = 2, until = 8)).map { expenseId ->
+                val splitCount = random.nextInt(from = 1, until = participants.size + 1)
+                val splitParticipants = participants.shuffled(random).take(splitCount)
+                val rublesPerPerson = random.nextInt(from = 10, until = 101)
+                Expense(
+                    id = expenseId.toLong(),
+                    title = "Трата $expenseId",
+                    amountCents = rublesPerPerson * splitCount * 100L,
+                    paidById = participants.random(random).id,
+                    splitParticipantIds = splitParticipants.map { it.id }
+                )
+            }
+            val expectedBalances = participants.associate { it.id to 0L }.toMutableMap()
+            expenses.forEach { expense ->
+                val shareCents = expense.amountCents / expense.splitParticipantIds.size
+                expectedBalances[expense.paidById] =
+                    expectedBalances.getValue(expense.paidById) + expense.amountCents
+                expense.splitParticipantIds.forEach { participantId ->
+                    expectedBalances[participantId] =
+                        expectedBalances.getValue(participantId) - shareCents
+                }
+            }
+
+            val transfers = calculateTransfers(participants, expenses)
+            val actualBalances = participants.associate { it.id to 0L }.toMutableMap()
+            transfers.forEach { transfer ->
+                assertTrue(
+                    "Scenario ${scenario + 1}: transfer amount should be positive: $transfer",
+                    transfer.amountCents > 0L
+                )
+                assertEquals(
+                    "Scenario ${scenario + 1}: transfer should use whole rubles: $transfer",
+                    0L,
+                    transfer.amountCents % 100L
+                )
+                actualBalances[transfer.fromId] =
+                    actualBalances.getValue(transfer.fromId) - transfer.amountCents
+                actualBalances[transfer.toId] =
+                    actualBalances.getValue(transfer.toId) + transfer.amountCents
+            }
+            val scenarioDescription = buildString {
+                appendLine("Scenario ${scenario + 1}")
+                appendLine("Participants: ${participants.joinToString { it.name }}")
+                appendLine(
+                    "Expenses: ${
+                        expenses.joinToString {
+                            "${it.title}=${it.amountCents / 100} ₽, " +
+                                    "paid by ${participants.first { p -> p.id == it.paidById }.name}, " +
+                                    "split ${it.splitParticipantIds.joinToString()}"
+                        }
+                    }"
+                )
+                appendLine("Transfers: ${transfers.joinToString()}")
+            }
+
+            assertEquals(scenarioDescription, expectedBalances, actualBalances)
+            assertEquals(
+                "$scenarioDescription transfer total should match creditors' balances",
+                expectedBalances.values.filter { it > 0L }.sum(),
+                transfers.sumOf { it.amountCents }
+            )
+            assertEquals(
+                "$scenarioDescription all balances should net to zero",
+                0L,
+                actualBalances.values.sum()
+            )
+        }
     }
 }
