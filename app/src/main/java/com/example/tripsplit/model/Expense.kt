@@ -1,9 +1,9 @@
 package com.example.tripsplit.model
 
 data class Expense(
-    val id: Long,
+    val id: String,
     val title: String,
     val amountCents: Long,
-    val paidById: Long,
-    val splitParticipantIds: List<Long>
+    val paidById: String,
+    val splitParticipantIds: List<String>
 )

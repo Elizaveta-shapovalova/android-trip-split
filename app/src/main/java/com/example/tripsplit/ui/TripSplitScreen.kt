@@ -20,8 +20,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,12 +32,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.verticalScroll
+import android.database.sqlite.SQLiteException
+import com.example.tripsplit.data.TripRepository
 import com.example.tripsplit.domain.calculateTransfers
 import com.example.tripsplit.domain.convertExpenses
 import com.example.tripsplit.domain.formatMoney
 import com.example.tripsplit.model.Currency
-import com.example.tripsplit.model.Expense
-import com.example.tripsplit.model.Participant
 import com.example.tripsplit.ui.components.CurrencyChangeDialog
 import com.example.tripsplit.ui.components.CurrencySelector
 import com.example.tripsplit.ui.components.ExpenseSection
@@ -50,11 +50,10 @@ import com.example.tripsplit.ui.theme.MutedInk
 import kotlinx.coroutines.launch
 
 @Composable
-fun TripSplitScreen() {
-    val participants = remember { mutableStateListOf<Participant>() }
-    val expenses = remember { mutableStateListOf<Expense>() }
-    var nextId by remember { mutableStateOf(1L) }
-    var currency by remember { mutableStateOf(Currency.RUB) }
+fun TripSplitScreen(repository: TripRepository) {
+    val participants by repository.observeParticipants().collectAsState(initial = emptyList())
+    val expenses by repository.observeExpenses().collectAsState(initial = emptyList())
+    val currency by repository.observeCurrency().collectAsState(initial = Currency.RUB)
     var pendingCurrency by remember { mutableStateOf<Currency?>(null) }
     var exchangeRateInput by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -99,7 +98,13 @@ fun TripSplitScreen() {
                 CurrencySelector(currency = currency) { selectedCurrency ->
                     if (selectedCurrency != currency) {
                         if (expenses.isEmpty()) {
-                            currency = selectedCurrency
+                            scope.launch {
+                                try {
+                                    repository.setCurrency(selectedCurrency)
+                                } catch (_: SQLiteException) {
+                                    snackbarHostState.showSnackbar("Не удалось сохранить валюту.")
+                                }
+                            }
                         } else {
                             pendingCurrency = selectedCurrency
                             exchangeRateInput = ""
@@ -117,7 +122,15 @@ fun TripSplitScreen() {
                         scope.launch { snackbarHostState.showSnackbar("Это имя уже добавлено") }
                         false
                     } else {
-                        participants.add(Participant(nextId++, name))
+                        scope.launch {
+                            try {
+                                if (!repository.addParticipant(name)) {
+                                    snackbarHostState.showSnackbar("Это имя уже добавлено.")
+                                }
+                            } catch (_: SQLiteException) {
+                                snackbarHostState.showSnackbar("Не удалось сохранить участника.")
+                            }
+                        }
                         true
                     }
                 },
@@ -133,7 +146,13 @@ fun TripSplitScreen() {
                             )
                         }
                     } else {
-                        participants.remove(participant)
+                        scope.launch {
+                            try {
+                                repository.removeParticipant(participant)
+                            } catch (_: SQLiteException) {
+                                snackbarHostState.showSnackbar("Не удалось удалить участника.")
+                            }
+                        }
                     }
                 }
             )
@@ -144,17 +163,23 @@ fun TripSplitScreen() {
                 participantNames = participantNames,
                 currency = currency,
                 onAddExpense = { title, amountCents, payerId, splitIds ->
-                    expenses.add(
-                        Expense(
-                            id = nextId++,
-                            title = title,
-                            amountCents = amountCents,
-                            paidById = payerId,
-                            splitParticipantIds = splitIds
-                        )
-                    )
+                    scope.launch {
+                        try {
+                            repository.addExpense(title, amountCents, payerId, splitIds)
+                        } catch (_: SQLiteException) {
+                            snackbarHostState.showSnackbar("Не удалось сохранить расход.")
+                        }
+                    }
                 },
-                onDeleteExpense = { expense -> expenses.remove(expense) }
+                onDeleteExpense = { expense ->
+                    scope.launch {
+                        try {
+                            repository.removeExpense(expense)
+                        } catch (_: SQLiteException) {
+                            snackbarHostState.showSnackbar("Не удалось удалить расход.")
+                        }
+                    }
+                }
             )
 
             TransferSection(
@@ -175,16 +200,26 @@ fun TripSplitScreen() {
             onExchangeRateChange = { exchangeRateInput = it },
             onDismiss = { pendingCurrency = null },
             onChangeSymbolOnly = {
-                currency = newCurrency
-                pendingCurrency = null
+                scope.launch {
+                    try {
+                        repository.setCurrency(newCurrency)
+                        pendingCurrency = null
+                    } catch (_: SQLiteException) {
+                        snackbarHostState.showSnackbar("Не удалось сохранить валюту.")
+                    }
+                }
             },
             onConvertAmounts = { exchangeRate ->
-                val convertedExpenses = convertExpenses(expenses.toList(), exchangeRate)
+                val convertedExpenses = convertExpenses(expenses, exchangeRate)
                     ?: return@CurrencyChangeDialog false
-                expenses.clear()
-                expenses.addAll(convertedExpenses)
-                currency = newCurrency
-                pendingCurrency = null
+                scope.launch {
+                    try {
+                        repository.updateCurrencyAndExpenses(newCurrency, convertedExpenses)
+                        pendingCurrency = null
+                    } catch (_: SQLiteException) {
+                        snackbarHostState.showSnackbar("Не удалось сохранить пересчитанные суммы.")
+                    }
+                }
                 true
             }
         )

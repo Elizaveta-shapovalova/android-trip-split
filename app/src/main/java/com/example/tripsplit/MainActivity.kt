@@ -7,12 +7,18 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import com.example.tripsplit.data.TripRepository
+import com.example.tripsplit.data.local.TripDatabase
 import com.example.tripsplit.ui.TripSplitScreen
 import com.example.tripsplit.ui.theme.Canvas
 import com.example.tripsplit.ui.theme.Green
 import com.example.tripsplit.ui.theme.Ink
 
 class MainActivity : ComponentActivity() {
+    private val tripRepository by lazy {
+        TripRepository(TripDatabase.getInstance(applicationContext))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -28,7 +34,7 @@ class MainActivity : ComponentActivity() {
                     onBackground = Ink
                 )
             ) {
-                TripSplitScreen()
+                TripSplitScreen(tripRepository)
             }
         }
     }

@@ -46,7 +46,7 @@ fun ExpenseDialog(
     participants: List<Participant>,
     currency: Currency,
     onDismiss: () -> Unit,
-    onSave: (String, Long, Long, List<Long>) -> Unit
+    onSave: (String, Long, String, List<String>) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var amountInput by remember { mutableStateOf("") }

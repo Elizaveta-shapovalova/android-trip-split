@@ -30,7 +30,7 @@ import com.example.tripsplit.ui.theme.SoftBorder
 @Composable
 fun TransferSection(
     transfers: List<Transfer>,
-    participantNames: Map<Long, String>,
+    participantNames: Map<String, String>,
     hasExpenses: Boolean,
     currency: Currency
 ) {

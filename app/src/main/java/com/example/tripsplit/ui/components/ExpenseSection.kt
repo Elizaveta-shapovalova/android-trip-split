@@ -23,9 +23,9 @@ import com.example.tripsplit.model.Participant
 fun ExpenseSection(
     participants: List<Participant>,
     expenses: List<Expense>,
-    participantNames: Map<Long, String>,
+    participantNames: Map<String, String>,
     currency: Currency,
-    onAddExpense: (String, Long, Long, List<Long>) -> Unit,
+    onAddExpense: (String, Long, String, List<String>) -> Unit,
     onDeleteExpense: (Expense) -> Unit
 ) {
     var showExpenseDialog by remember { mutableStateOf(false) }

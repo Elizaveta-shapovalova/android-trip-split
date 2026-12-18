@@ -59,8 +59,8 @@ class MoneyTest {
     @Test
     fun convertsExpenseAmountsAndRoundsToMinorUnits() {
         val expenses = listOf(
-            Expense(1L, "Lunch", 1000L, 1L, listOf(1L, 2L)),
-            Expense(2L, "Coffee", 105L, 2L, listOf(1L, 2L))
+            Expense("lunch", "Lunch", 1000L, "a", listOf("a", "b")),
+            Expense("coffee", "Coffee", 105L, "b", listOf("a", "b"))
         )
 
         assertEquals(
@@ -75,7 +75,7 @@ class MoneyTest {
 
     @Test
     fun rejectsInvalidRatesAndAmountsThatOverflow() {
-        val expense = Expense(1L, "Large", Long.MAX_VALUE, 1L, listOf(1L))
+        val expense = Expense("large", "Large", Long.MAX_VALUE, "a", listOf("a"))
 
         assertNull(convertExpenses(listOf(expense), BigDecimal.ZERO))
         assertNull(convertExpenses(listOf(expense), BigDecimal("2")))

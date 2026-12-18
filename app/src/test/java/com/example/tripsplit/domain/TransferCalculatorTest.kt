@@ -12,18 +12,18 @@ class TransferCalculatorTest {
     @Test
     fun splitsExpenseToTheCentAndSettlesBalances() {
         val participants = listOf(
-            Participant(1L, "A"),
-            Participant(2L, "B"),
-            Participant(3L, "C")
+            Participant("a", "A"),
+            Participant("b", "B"),
+            Participant("c", "C")
         )
         val expenses = listOf(
-            Expense(1L, "Dinner", 100L, 1L, listOf(1L, 2L, 3L))
+            Expense("dinner", "Dinner", 100L, "a", listOf("a", "b", "c"))
         )
 
         assertEquals(
             listOf(
-                Transfer(fromId = 2L, toId = 1L, amountCents = 33L),
-                Transfer(fromId = 3L, toId = 1L, amountCents = 33L)
+                Transfer(fromId = "b", toId = "a", amountCents = 33L),
+                Transfer(fromId = "c", toId = "a", amountCents = 33L)
             ),
             calculateTransfers(participants, expenses)
         )
@@ -33,7 +33,7 @@ class TransferCalculatorTest {
     fun returnsNoTransfersWhenThereAreNoExpenses() {
         assertEquals(
             emptyList<Transfer>(),
-            calculateTransfers(listOf(Participant(1L, "A")), emptyList())
+            calculateTransfers(listOf(Participant("a", "A")), emptyList())
         )
     }
 
@@ -43,14 +43,14 @@ class TransferCalculatorTest {
 
         repeat(12) { scenario ->
             val participants = (1..random.nextInt(from = 2, until = 6)).map { id ->
-                Participant(id.toLong(), "Участник $id")
+                Participant(id.toString(), "Участник $id")
             }
             val expenses = (1..random.nextInt(from = 2, until = 8)).map { expenseId ->
                 val splitCount = random.nextInt(from = 1, until = participants.size + 1)
                 val splitParticipants = participants.shuffled(random).take(splitCount)
                 val rublesPerPerson = random.nextInt(from = 10, until = 101)
                 Expense(
-                    id = expenseId.toLong(),
+                    id = expenseId.toString(),
                     title = "Трата $expenseId",
                     amountCents = rublesPerPerson * splitCount * 100L,
                     paidById = participants.random(random).id,
