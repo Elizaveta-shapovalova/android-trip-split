@@ -14,7 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.tripsplit.R
 import com.example.tripsplit.model.Expense
 import com.example.tripsplit.model.Currency
 import com.example.tripsplit.model.Participant
@@ -31,7 +33,7 @@ fun ExpenseSection(
     var showExpenseDialog by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeading(title = "Расходы", detail = "${expenses.size}")
+        SectionHeading(title = stringResource(R.string.expenses), detail = expenses.size.toString())
         Button(
             onClick = { showExpenseDialog = true },
             enabled = participants.isNotEmpty(),
@@ -40,13 +42,13 @@ fun ExpenseSection(
                 .height(54.dp),
             shape = RoundedCornerShape(17.dp)
         ) {
-            Text("+   Добавить трату", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.add_expense), fontWeight = FontWeight.SemiBold)
         }
 
         if (expenses.isEmpty()) {
             EmptyHint(
-                if (participants.isEmpty()) "Сначала добавьте участников поездки."
-                else "Пока нет трат. Добавьте первую — расчёт обновится автоматически."
+                if (participants.isEmpty()) stringResource(R.string.add_participants_first)
+                else stringResource(R.string.empty_expenses_hint)
             )
         } else {
             expenses.asReversed().forEach { expense ->
@@ -54,7 +56,7 @@ fun ExpenseSection(
                     expense = expense,
                     currency = currency,
                     payerName = participantNames[expense.paidById]
-                        ?: "Неизвестный участник",
+                        ?: stringResource(R.string.unknown_participant),
                     splitNames = expense.splitParticipantIds.mapNotNull { participantNames[it] },
                     onDelete = { onDeleteExpense(expense) }
                 )

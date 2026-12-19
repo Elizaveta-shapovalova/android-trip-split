@@ -24,10 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.tripsplit.R
 import com.example.tripsplit.model.Participant
 import com.example.tripsplit.ui.theme.Ink
 import com.example.tripsplit.ui.theme.MutedInk
@@ -44,7 +46,10 @@ fun ParticipantSection(
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SectionHeading(title = "Участники", detail = "${participants.size}")
+        SectionHeading(
+            title = stringResource(R.string.participants),
+            detail = participants.size.toString()
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -54,7 +59,7 @@ fun ParticipantSection(
                 value = newParticipantName,
                 onValueChange = { newParticipantName = it },
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("Имя друга") },
+                placeholder = { Text(stringResource(R.string.participant_name_placeholder)) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp)
             )
@@ -75,7 +80,7 @@ fun ParticipantSection(
         }
 
         if (participants.isEmpty()) {
-            EmptyHint("Добавьте друзей, чтобы начать делить расходы.")
+            EmptyHint(stringResource(R.string.participant_empty_hint))
         } else {
             Row(
                 modifier = Modifier

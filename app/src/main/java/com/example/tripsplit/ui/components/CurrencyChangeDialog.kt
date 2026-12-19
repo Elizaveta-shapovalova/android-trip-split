@@ -16,8 +16,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.tripsplit.R
 import com.example.tripsplit.domain.parseExchangeRate
 import com.example.tripsplit.model.Currency
 import com.example.tripsplit.ui.theme.MutedInk
@@ -34,14 +36,16 @@ fun CurrencyChangeDialog(
     onConvertAmounts: (BigDecimal) -> Boolean
 ) {
     var errorMessage by remember(newCurrency) { mutableStateOf<String?>(null) }
+    val positiveRateRequiredMessage = stringResource(R.string.positive_exchange_rate_required)
+    val conversionFailedMessage = stringResource(R.string.conversion_failed)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Сменить валюту?") },
+        title = { Text(stringResource(R.string.currency_dialog_title)) },
         text = {
             Column {
                 Text(
-                    "У вас уже есть траты в ${currentCurrency.code}. Выберите, что сделать с их суммами.",
+                    stringResource(R.string.currency_dialog_description, currentCurrency.code),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 OutlinedTextField(
@@ -55,10 +59,16 @@ fun CurrencyChangeDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp),
-                    label = { Text("Курс обмена") },
-                    placeholder = { Text("Например, 0.92") },
+                    label = { Text(stringResource(R.string.exchange_rate)) },
+                    placeholder = { Text(stringResource(R.string.exchange_rate_placeholder)) },
                     supportingText = {
-                        Text("1 ${currentCurrency.code} = X ${newCurrency.code}")
+                        Text(
+                            stringResource(
+                                R.string.exchange_rate_equation,
+                                currentCurrency.code,
+                                newCurrency.code
+                            )
+                        )
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
@@ -79,22 +89,22 @@ fun CurrencyChangeDialog(
                 onClick = {
                     val rate = parseExchangeRate(exchangeRateInput)
                     if (rate == null) {
-                        errorMessage = "Введите положительный курс обмена"
+                        errorMessage = positiveRateRequiredMessage
                     } else if (!onConvertAmounts(rate)) {
-                        errorMessage = "Не удалось пересчитать суммы. Проверьте курс."
+                        errorMessage = conversionFailedMessage
                     }
                 }
             ) {
-                Text("Конвертировать суммы")
+                Text(stringResource(R.string.convert_amounts))
             }
         },
         dismissButton = {
             androidx.compose.foundation.layout.Row {
                 TextButton(onClick = onDismiss) {
-                    Text("Отмена", color = MutedInk)
+                    Text(stringResource(R.string.cancel), color = MutedInk)
                 }
                 TextButton(onClick = onChangeSymbolOnly) {
-                    Text("Только символ")
+                    Text(stringResource(R.string.symbol_only))
                 }
             }
         },

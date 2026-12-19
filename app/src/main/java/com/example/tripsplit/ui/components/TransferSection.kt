@@ -16,9 +16,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.tripsplit.R
 import com.example.tripsplit.domain.formatMoney
 import com.example.tripsplit.model.Transfer
 import com.example.tripsplit.model.Currency
@@ -35,7 +37,10 @@ fun TransferSection(
     currency: Currency
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeading(title = "Кто кому должен", detail = "Итог")
+        SectionHeading(
+            title = stringResource(R.string.transfer_heading),
+            detail = stringResource(R.string.summary)
+        )
         Card(
             shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -49,8 +54,8 @@ fun TransferSection(
             ) {
                 if (transfers.isEmpty()) {
                     Text(
-                        text = if (!hasExpenses) "Добавьте траты, и здесь появится расчёт."
-                        else "Все в расчёте! Долгов нет.",
+                        text = if (!hasExpenses) stringResource(R.string.add_expenses_hint)
+                        else stringResource(R.string.no_debts),
                         color = MutedInk,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -63,12 +68,16 @@ fun TransferSection(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "${participantNames[transfer.fromId]} → ${participantNames[transfer.toId]}",
+                                    stringResource(
+                                        R.string.transfer_between,
+                                        participantNames[transfer.fromId].orEmpty(),
+                                        participantNames[transfer.toId].orEmpty()
+                                    ),
                                     color = Ink,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    "перевод",
+                                    stringResource(R.string.transfer_label),
                                     color = MutedInk,
                                     style = MaterialTheme.typography.bodySmall
                                 )

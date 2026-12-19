@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tripsplit.domain.formatMoney
+import com.example.tripsplit.R
 import com.example.tripsplit.model.Expense
 import com.example.tripsplit.model.Currency
 import com.example.tripsplit.ui.theme.Green
@@ -30,6 +31,7 @@ import com.example.tripsplit.ui.theme.Ink
 import com.example.tripsplit.ui.theme.MutedInk
 import com.example.tripsplit.ui.theme.PaleGreen
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun ExpenseCard(
@@ -63,7 +65,11 @@ fun ExpenseCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(expense.title, color = Ink, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Оплатил(а) $payerName · ${splitNames.joinToString()}",
+                    stringResource(
+                        R.string.expense_paid_and_split,
+                        payerName,
+                        splitNames.joinToString()
+                    ),
                     color = MutedInk,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -76,7 +82,7 @@ fun ExpenseCard(
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                 ) {
                     Text(
-                        "Удалить",
+                        stringResource(R.string.delete),
                         color = MutedInk,
                         style = MaterialTheme.typography.labelSmall
                     )

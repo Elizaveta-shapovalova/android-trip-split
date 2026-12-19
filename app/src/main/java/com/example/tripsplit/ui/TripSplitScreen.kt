@@ -29,10 +29,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.verticalScroll
 import android.database.sqlite.SQLiteException
+import com.example.tripsplit.R
 import com.example.tripsplit.data.TripRepository
 import com.example.tripsplit.domain.calculateTransfers
 import com.example.tripsplit.domain.convertExpenses
@@ -51,6 +55,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun TripSplitScreen(repository: TripRepository) {
+    val context = LocalContext.current
     val participants by repository.observeParticipants().collectAsState(initial = emptyList())
     val expenses by repository.observeExpenses().collectAsState(initial = emptyList())
     val currency by repository.observeCurrency().collectAsState(initial = Currency.RUB)
@@ -84,13 +89,13 @@ fun TripSplitScreen(repository: TripRepository) {
             ) {
                 Column {
                     Text(
-                        text = "TripSplit",
+                        text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = Ink
                     )
                     Text(
-                        text = "Расходы поездки — под контролем",
+                        text = stringResource(R.string.screen_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MutedInk
                     )
@@ -102,7 +107,9 @@ fun TripSplitScreen(repository: TripRepository) {
                                 try {
                                     repository.setCurrency(selectedCurrency)
                                 } catch (_: SQLiteException) {
-                                    snackbarHostState.showSnackbar("Не удалось сохранить валюту.")
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.currency_save_failed)
+                                    )
                                 }
                             }
                         } else {
@@ -119,16 +126,24 @@ fun TripSplitScreen(repository: TripRepository) {
                 participants = participants,
                 onAddParticipant = { name ->
                     if (participants.any { it.name.equals(name, ignoreCase = true) }) {
-                        scope.launch { snackbarHostState.showSnackbar("Это имя уже добавлено") }
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.duplicate_participant)
+                            )
+                        }
                         false
                     } else {
                         scope.launch {
                             try {
                                 if (!repository.addParticipant(name)) {
-                                    snackbarHostState.showSnackbar("Это имя уже добавлено.")
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.duplicate_participant)
+                                    )
                                 }
                             } catch (_: SQLiteException) {
-                                snackbarHostState.showSnackbar("Не удалось сохранить участника.")
+                                snackbarHostState.showSnackbar(
+                                    context.getString(R.string.participant_save_failed)
+                                )
                             }
                         }
                         true
@@ -142,7 +157,10 @@ fun TripSplitScreen(repository: TripRepository) {
                     if (isInUse) {
                         scope.launch {
                             snackbarHostState.showSnackbar(
-                                "Сначала удалите траты с участием ${participant.name}"
+                                context.getString(
+                                    R.string.participant_expenses_delete_first,
+                                    participant.name
+                                )
                             )
                         }
                     } else {
@@ -150,7 +168,9 @@ fun TripSplitScreen(repository: TripRepository) {
                             try {
                                 repository.removeParticipant(participant)
                             } catch (_: SQLiteException) {
-                                snackbarHostState.showSnackbar("Не удалось удалить участника.")
+                                snackbarHostState.showSnackbar(
+                                    context.getString(R.string.participant_delete_failed)
+                                )
                             }
                         }
                     }
@@ -167,7 +187,9 @@ fun TripSplitScreen(repository: TripRepository) {
                         try {
                             repository.addExpense(title, amountCents, payerId, splitIds)
                         } catch (_: SQLiteException) {
-                            snackbarHostState.showSnackbar("Не удалось сохранить расход.")
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.expense_save_failed)
+                            )
                         }
                     }
                 },
@@ -176,7 +198,9 @@ fun TripSplitScreen(repository: TripRepository) {
                         try {
                             repository.removeExpense(expense)
                         } catch (_: SQLiteException) {
-                            snackbarHostState.showSnackbar("Не удалось удалить расход.")
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.expense_delete_failed)
+                            )
                         }
                     }
                 }
@@ -205,7 +229,9 @@ fun TripSplitScreen(repository: TripRepository) {
                         repository.setCurrency(newCurrency)
                         pendingCurrency = null
                     } catch (_: SQLiteException) {
-                        snackbarHostState.showSnackbar("Не удалось сохранить валюту.")
+                        snackbarHostState.showSnackbar(
+                            context.getString(R.string.currency_save_failed)
+                        )
                     }
                 }
             },
@@ -217,7 +243,9 @@ fun TripSplitScreen(repository: TripRepository) {
                         repository.updateCurrencyAndExpenses(newCurrency, convertedExpenses)
                         pendingCurrency = null
                     } catch (_: SQLiteException) {
-                        snackbarHostState.showSnackbar("Не удалось сохранить пересчитанные суммы.")
+                        snackbarHostState.showSnackbar(
+                            context.getString(R.string.converted_amounts_save_failed)
+                        )
                     }
                 }
                 true
@@ -241,7 +269,7 @@ private fun TotalSpentCard(totalSpent: Long, expenseCount: Int, currency: Curren
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("Всего потрачено", color = Color.White.copy(alpha = 0.78f))
+                Text(stringResource(R.string.total_spent), color = Color.White.copy(alpha = 0.78f))
                 Spacer(Modifier.height(6.dp))
                 Text(
                     formatMoney(totalSpent, currency),
@@ -255,7 +283,7 @@ private fun TotalSpentCard(totalSpent: Long, expenseCount: Int, currency: Curren
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
-                    "$expenseCount трат",
+                    pluralStringResource(R.plurals.expense_count, expenseCount, expenseCount),
                     color = Color.White,
                     modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
                     fontWeight = FontWeight.Medium

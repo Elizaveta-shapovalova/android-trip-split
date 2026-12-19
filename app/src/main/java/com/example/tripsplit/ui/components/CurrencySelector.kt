@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.example.tripsplit.R
 import com.example.tripsplit.model.Currency
 
 @Composable
@@ -22,7 +24,7 @@ fun CurrencySelector(
 
     Box {
         OutlinedButton(onClick = { expanded = true }) {
-            Text("${currency.code} ${currency.symbol}  ⌄")
+            Text(stringResource(R.string.currency_selector_label, currency.code, currency.symbol))
         }
         DropdownMenu(
             expanded = expanded,
@@ -30,7 +32,9 @@ fun CurrencySelector(
         ) {
             Currency.entries.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text("${option.code} ${option.symbol}") },
+                    text = {
+                        Text(stringResource(R.string.currency_option_label, option.code, option.symbol))
+                    },
                     onClick = {
                         expanded = false
                         onCurrencySelected(option)
