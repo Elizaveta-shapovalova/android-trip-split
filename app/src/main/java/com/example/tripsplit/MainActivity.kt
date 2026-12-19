@@ -1,9 +1,9 @@
 package com.example.tripsplit
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
@@ -14,7 +14,7 @@ import com.example.tripsplit.ui.theme.Canvas
 import com.example.tripsplit.ui.theme.Green
 import com.example.tripsplit.ui.theme.Ink
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     private val tripRepository by lazy {
         TripRepository(TripDatabase.getInstance(applicationContext))
     }

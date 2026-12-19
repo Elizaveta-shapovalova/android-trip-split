@@ -1,6 +1,10 @@
 <resources>
     <string name="app_name">TripSplit</string>
     <string name="screen_subtitle">Keep your trip expenses under control</string>
+    <string name="language_selector_label">Language: %1$s</string>
+    <string name="language_english">English</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_russian">Русский</string>
     <string name="currency_save_failed">Couldn’t save the currency.</string>
     <string name="duplicate_participant">This name has already been added.</string>
     <string name="participant_save_failed">Couldn’t save the participant.</string>

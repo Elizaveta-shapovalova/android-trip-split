@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +15,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -26,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.verticalScroll
 import android.database.sqlite.SQLiteException
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import com.example.tripsplit.R
 import com.example.tripsplit.data.TripRepository
 import com.example.tripsplit.domain.calculateTransfers
@@ -52,6 +59,7 @@ import com.example.tripsplit.ui.theme.Green
 import com.example.tripsplit.ui.theme.Ink
 import com.example.tripsplit.ui.theme.MutedInk
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 @Composable
 fun TripSplitScreen(repository: TripRepository) {
@@ -87,7 +95,7 @@ fun TripSplitScreen(repository: TripRepository) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.headlineMedium,
@@ -100,21 +108,24 @@ fun TripSplitScreen(repository: TripRepository) {
                         color = MutedInk
                     )
                 }
-                CurrencySelector(currency = currency) { selectedCurrency ->
-                    if (selectedCurrency != currency) {
-                        if (expenses.isEmpty()) {
-                            scope.launch {
-                                try {
-                                    repository.setCurrency(selectedCurrency)
-                                } catch (_: SQLiteException) {
-                                    snackbarHostState.showSnackbar(
-                                        context.getString(R.string.currency_save_failed)
-                                    )
+                Column(horizontalAlignment = Alignment.End) {
+                    LanguageSelector()
+                    CurrencySelector(currency = currency) { selectedCurrency ->
+                        if (selectedCurrency != currency) {
+                            if (expenses.isEmpty()) {
+                                scope.launch {
+                                    try {
+                                        repository.setCurrency(selectedCurrency)
+                                    } catch (_: SQLiteException) {
+                                        snackbarHostState.showSnackbar(
+                                            context.getString(R.string.currency_save_failed)
+                                        )
+                                    }
                                 }
+                            } else {
+                                pendingCurrency = selectedCurrency
+                                exchangeRateInput = ""
                             }
-                        } else {
-                            pendingCurrency = selectedCurrency
-                            exchangeRateInput = ""
                         }
                     }
                 }
@@ -252,6 +263,57 @@ fun TripSplitScreen(repository: TripRepository) {
             }
         )
     }
+}
+
+@Composable
+private fun LanguageSelector() {
+    var expanded by remember { mutableStateOf(false) }
+    val configuration = LocalConfiguration.current
+    val applicationLocaleTags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+    val activeLanguageTag = applicationLocaleTags
+        .takeIf { it.isNotBlank() }
+        ?.substringBefore(',')
+        ?.let(Locale::forLanguageTag)
+        ?.language
+        ?: configuration.locales[0].language
+    val activeLanguage = AppLanguage.entries.firstOrNull { it.tag == activeLanguageTag }
+        ?: AppLanguage.ENGLISH
+
+    Column(horizontalAlignment = Alignment.End) {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.widthIn(min = 132.dp)
+        ) {
+            Text(
+                stringResource(
+                    R.string.language_selector_label,
+                    stringResource(activeLanguage.labelRes)
+                )
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            AppLanguage.entries.forEach { language ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(language.labelRes)) },
+                    onClick = {
+                        expanded = false
+                        AppCompatDelegate.setApplicationLocales(
+                            LocaleListCompat.forLanguageTags(language.tag)
+                        )
+                    }
+                )
+            }
+        }
+    }
+}
+
+private enum class AppLanguage(val tag: String, val labelRes: Int) {
+    ENGLISH("en", R.string.language_english),
+    SPANISH("es", R.string.language_spanish),
+    RUSSIAN("ru", R.string.language_russian)
 }
 
 @Composable
