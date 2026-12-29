@@ -38,6 +38,31 @@ class TransferCalculatorTest {
     }
 
     @Test
+    fun ignoresExpensesPaidByUnknownParticipants() {
+        val participants = listOf(Participant("a", "A"), Participant("b", "B"))
+        val expenses = listOf(Expense("dinner", "Dinner", 100L, "unknown", listOf("a", "b")))
+
+        assertEquals(emptyList<Transfer>(), calculateTransfers(participants, expenses))
+    }
+
+    @Test
+    fun usesGreedyTransfersWhenMoreThanTwelveBalancesAreNonzero() {
+        val participants = (0..12).map { Participant(it.toString(), "Участник $it") }
+        val expense = Expense(
+            id = "shared",
+            title = "Общий расход",
+            amountCents = 12L,
+            paidById = "0",
+            splitParticipantIds = (1..12).map(Int::toString)
+        )
+
+        assertEquals(
+            (1..12).map { Transfer(fromId = it.toString(), toId = "0", amountCents = 1L) },
+            calculateTransfers(participants, listOf(expense))
+        )
+    }
+
+    @Test
     fun settlesDeterministicRandomTripsWithWholeRubleExpenses() {
         val random = Random(20261217)
 

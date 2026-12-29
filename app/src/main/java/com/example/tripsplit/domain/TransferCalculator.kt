@@ -4,12 +4,17 @@ import com.example.tripsplit.model.Expense
 import com.example.tripsplit.model.Participant
 import com.example.tripsplit.model.Transfer
 
+/**
+ * Calculates the minimum number of transfers required to settle all trip debts.
+ * Uses a greedy baseline followed by branch-and-bound backtracking (for up to 12 active balances).
+ */
 fun calculateTransfers(
     participants: List<Participant>,
     expenses: List<Expense>
 ): List<Transfer> {
     val balances = participants.associate { it.id to 0L }.toMutableMap()
     expenses.forEach { expense ->
+        if (expense.paidById !in balances) return@forEach
         val splitIds = expense.splitParticipantIds.distinct().filter { it in balances }
         if (splitIds.isEmpty()) return@forEach
         balances[expense.paidById] = (balances[expense.paidById] ?: 0L) + expense.amountCents
@@ -39,6 +44,8 @@ fun calculateTransfers(
         greedyBalances[creditor] -= amount
     }
     best.addAll(greedyTransfers)
+    // Fallback to greedy result for > 12 active participants to prevent exponential backtracking time
+    if (startingBalances.count { it != 0L } > 12) return best
 
     val working = startingBalances.copyOf()
     val path = mutableListOf<Transfer>()
