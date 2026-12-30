@@ -35,7 +35,7 @@ class TripRepository(private val database: TripDatabase) {
         }
     }
     private val currency = dao.observeCurrentSession().map { session ->
-        session?.currencyCode?.let(Currency::valueOf) ?: Currency.RUB
+        Currency.entries.firstOrNull { it.name == session?.currencyCode } ?: Currency.defaultForLocale()
     }
     private val sessionId = dao.observeCurrentSession().map { it?.id }
 
@@ -122,7 +122,7 @@ class TripRepository(private val database: TripDatabase) {
 
         val session = TripSessionEntity(
             id = UUID.randomUUID().toString(),
-            currencyCode = Currency.RUB.name
+            currencyCode = Currency.defaultForLocale().name
         )
         dao.insertSession(session)
         return session
